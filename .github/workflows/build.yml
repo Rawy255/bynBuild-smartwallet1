@@ -1,0 +1,40 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android platform (preserve source)
+        run: |
+          cp -r lib /tmp/lib_backup
+          cp pubspec.yaml /tmp/pubspec_backup.yaml
+          flutter create --platforms=android --org com.rawi --project-name smart_wallet .
+          rm -rf lib test
+          mv /tmp/lib_backup lib
+          cp /tmp/pubspec_backup.yaml pubspec.yaml
+          rm -f analysis_options.yaml
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          t = p.read_text()
+          t = t.replace('android:label="smart_wallet"', 'android:label="المحفظة الذكية"')
+          p.write_text(t)
+          PY
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smart-wallet-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
