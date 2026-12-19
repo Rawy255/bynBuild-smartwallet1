@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:local_auth/local_auth.dart';
 import 'accounts.dart';
 import 'app_state.dart';
 import 'db.dart';
@@ -66,6 +67,31 @@ class _LockScreenState extends State<LockScreen> {
   int waitSeconds = 0;
   Timer? timer;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.st.biometric) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _biometricUnlock());
+    }
+  }
+
+  Future<void> _biometricUnlock() async {
+    final st = widget.st;
+    try {
+      final ok = await LocalAuthentication().authenticate(
+        localizedReason: st.s('biometricHint'),
+        options: const AuthenticationOptions(biometricOnly: false, stickyAuth: true),
+      );
+      if (ok && mounted) {
+        st.sessionUnlocked = true;
+        Navigator.pushReplacement(
+            context, MaterialPageRoute(builder: (_) => HomeScreen(st: st)));
+      }
+    } catch (_) {
+      if (mounted) snack(context, st.s('biometricUnavailable'));
+    }
+  }
+
   void _unlock() {
     if (waitSeconds > 0) return;
     final st = widget.st;
@@ -129,6 +155,13 @@ class _LockScreenState extends State<LockScreen> {
             FilledButton(
                 onPressed: waitSeconds > 0 ? null : _unlock,
                 child: Text(st.s('unlock'))),
+            if (st.biometric) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                  onPressed: _biometricUnlock,
+                  icon: const Icon(Icons.fingerprint),
+                  label: Text(st.s('biometric'))),
+            ],
           ]),
         ),
       ),

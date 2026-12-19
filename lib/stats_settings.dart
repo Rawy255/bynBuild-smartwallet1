@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'app_state.dart';
@@ -307,8 +308,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   return;
                 }
                 await Db.instance.setSetting('passwordSalt', '');
+                await Db.instance.setSetting('biometric', '0');
                 await st.set('passwordHash', '');
                 if (mounted) snack(context, st.s('saved'));
+              },
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.fingerprint),
+              title: Text(st.s('biometric')),
+              subtitle: Text(st.s('biometricHint')),
+              value: st.biometric,
+              onChanged: (v) async {
+                if (v) {
+                  try {
+                    final auth = LocalAuthentication();
+                    final supported = await auth.isDeviceSupported();
+                    final ok = supported &&
+                        await auth.authenticate(
+                          localizedReason: st.s('biometricHint'),
+                          options: const AuthenticationOptions(
+                              biometricOnly: false, stickyAuth: true),
+                        );
+                    if (!ok) {
+                      if (mounted) snack(context, st.s('biometricUnavailable'));
+                      return;
+                    }
+                  } catch (_) {
+                    if (mounted) snack(context, st.s('biometricUnavailable'));
+                    return;
+                  }
+                }
+                await st.set('biometric', v ? '1' : '0');
               },
             ),
           ],

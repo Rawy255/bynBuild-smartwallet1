@@ -9,6 +9,7 @@ class AppState extends ChangeNotifier {
   String passwordHash = '';
   String passwordSalt = '';
   bool sessionUnlocked = false;
+  bool biometric = false;
 
   S get s => S(lang == 'ar');
   bool get ar => lang == 'ar';
@@ -22,6 +23,7 @@ class AppState extends ChangeNotifier {
     fontScale = double.tryParse(m['fontScale'] ?? '') ?? 1.0;
     passwordHash = m['passwordHash'] ?? '';
     passwordSalt = m['passwordSalt'] ?? '';
+    biometric = m['biometric'] == '1';
     notifyListeners();
   }
 
